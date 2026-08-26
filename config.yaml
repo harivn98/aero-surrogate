@@ -1,0 +1,47 @@
+# ------------------------------------------------------------------
+# Config for the DrivAerNet Cd surrogate (RegDGCNN-style)
+# Tuned defaults for: RTX 4070 Laptop (8GB VRAM), 16GB RAM, CPU-only
+# fallback also supported (set device: cpu)
+# ------------------------------------------------------------------
+
+data:
+  raw_dir: "data/raw"                 # downloaded meshes + labels land here
+  processed_dir: "data/processed"     # point clouds (.npy) land here
+  labels_csv: "data/raw/aero_metadata.csv"
+  # NOTE: this is documentation only -- it must match whatever --num-designs
+  # you actually pass to download_data.py (see README). DrivAerML has a hard
+  # cap of 500 runs total (~16 are known-missing and auto-skipped).
+  num_designs: 300                    # ~40GB download, fits 528GB free disk
+  num_points: 4096                    # points per sampled point cloud
+  val_fraction: 0.15
+  test_fraction: 0.15
+  seed: 42
+
+model:
+  k: 20                 # neighbors for the dynamic KNN graph in EdgeConv
+  emb_dims: 512          # global feature embedding size
+  dropout: 0.4
+
+train:
+  batch_size: 8          # fits comfortably in 8GB VRAM at num_points=4096
+  epochs: 100
+  lr: 0.0005
+  weight_decay: 0.0001
+  scheduler: "cosine"
+  amp: true               # mixed precision -- important for 8GB VRAM
+  grad_clip: 5.0
+  num_workers: 4
+  device: "cuda"           # falls back to cpu automatically if no GPU found
+  early_stopping_patience: 15
+  checkpoint_dir: "checkpoints"
+  log_every: 10
+
+eval:
+  checkpoint: "checkpoints/best_model.pt"
+  results_dir: "results"
+
+sweep:
+  # Phase 5 design-space exploration demo
+  base_design_id: null       # if null, script picks the first test-set design
+  parameter_index: 0         # which of the 26 morphing parameters to sweep
+  num_steps: 15
